@@ -12,6 +12,10 @@ A public page for the game, plus a private dashboard at `/admin` that keeps a li
 
 Railway's **Hobby plan is $5 a month** and includes $5 of usage. This site normally fits inside that. Don't use the Free plan: it puts the site to sleep and only allows a tiny volume.
 
+## Updates
+
+The code lives in the private GitHub repo JJKPOT/so-upset-rn-website, and the Railway service deploys every push to `main` by itself. `/health` shows which commit is live.
+
 ## Put it online (Railway)
 
 1. Sign in at railway.com and choose the Hobby plan.

@@ -242,7 +242,7 @@ function trustDevice(req, res) {
 
 const notFound = (res) => res.status(404).type('text/plain').send('Not found');
 
-app.get('/health', (req, res) => res.json({ ok: true }));
+app.get('/health', (req, res) => res.json({ ok: true, version: (process.env.RAILWAY_GIT_COMMIT_SHA || 'upload').slice(0, 7) }));
 
 // a one-time link made in Settings > Add a device: opening it lets that device in (then sign in as usual)
 app.get('/d/:token', (req, res) => {
