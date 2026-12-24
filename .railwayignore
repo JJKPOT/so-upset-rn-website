@@ -1,0 +1,8 @@
+node_modules
+data
+*.cmd
+*-log.txt
+*.json.bak
+domain.json
+status.json
+status2.json

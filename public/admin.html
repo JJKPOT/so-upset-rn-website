@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<title>Dashboard</title>
+	<meta name="theme-color" content="#0b1d24">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="/style.css">
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b1d24'/%3E%3Cpath d='M4 4h8M4 4v8M28 4h-8M28 4v8M4 28h8M4 28v-8M28 28h-8M28 28v-8' stroke='%23d6aa60' stroke-width='3'/%3E%3C/svg%3E">
+</head>
+<body>
+	<div class="login" id="login" hidden>
+		<form class="brackets" id="login-form">
+			<h1 data-name>so upset rn</h1>
+			<p>Staff dashboard. Sign in with the password set in Railway.</p>
+			<label class="field"><span>Password</span><input type="password" id="password" autocomplete="current-password" required></label>
+			<button class="btn gold" type="submit">Sign in</button>
+			<p class="error" id="login-error"></p>
+		</form>
+	</div>
+
+	<div class="app" id="app" hidden>
+		<aside class="side">
+			<a class="mark" href="/" data-name>so upset rn</a>
+			<nav id="nav">
+				<a class="brackets" href="#overview">Overview</a>
+				<a class="brackets" href="#logs">Logs</a>
+				<a class="brackets" href="#data">Data</a>
+				<a class="brackets" href="#players">Players</a>
+				<a class="brackets" href="#restore">Restore</a>
+				<a class="brackets" href="#files">Files</a>
+				<a class="brackets" href="#settings">Settings</a>
+			</nav>
+			<div class="status">
+				<div class="row"><i class="live-dot off" id="conn-dot"></i><span id="conn-text">Waiting for the game</span></div>
+				<button type="button" id="logout">Sign out</button>
+			</div>
+		</aside>
+		<main class="main" id="main"></main>
+	</div>
+
+	<script src="/admin.js"></script>
+</body>
+</html>

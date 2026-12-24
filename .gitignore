@@ -1,0 +1,9 @@
+node_modules
+data
+.env
+*.log
+.gamekey
+*-log.txt
+domain.json
+status.json
+status2.json

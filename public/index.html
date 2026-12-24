@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>so upset rn</title>
+	<meta name="description" content="A late-night hangout on Roblox. Play pool, duel in Timebomb, beat your friends at chess.">
+	<meta name="theme-color" content="#0b1d24">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="/style.css">
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b1d24'/%3E%3Cpath d='M4 4h8M4 4v8M28 4h-8M28 4v8M4 28h8M4 28v-8M28 28h-8M28 28v-8' stroke='%23d6aa60' stroke-width='3'/%3E%3C/svg%3E">
+</head>
+<body>
+	<header class="site-bar">
+		<a class="mark" href="/" data-name>so upset rn</a>
+		<nav>
+			<a href="#inside">What's inside</a>
+			<a href="#leaderboards">Leaderboards</a>
+			<a class="keep" href="#" data-discord hidden>Discord</a>
+		</nav>
+	</header>
+
+	<main>
+		<section class="hero">
+			<figure class="shot"><img id="shot" alt=""></figure>
+			<div class="frame brackets" aria-hidden="true"></div>
+			<h1 class="title" data-name>so upset rn</h1>
+			<div class="hero-foot">
+				<p class="tagline" id="tagline">A late-night hangout on Roblox. Play pool, duel in Timebomb, beat your friends at chess.</p>
+				<div class="actions">
+					<a class="btn gold" id="play" href="https://www.roblox.com/discover" target="_blank" rel="noopener">Play on Roblox</a>
+					<span class="playing"><i class="live-dot off" id="live-dot"></i><span><b id="live" class="num">0</b> playing now</span></span>
+				</div>
+			</div>
+		</section>
+
+		<section class="numbers" aria-label="The game in numbers">
+			<div><b class="num" id="visits">–</b><span>visits</span></div>
+			<div><b class="num" id="favorites">–</b><span>favourites</span></div>
+			<div><b class="num" id="liked">–</b><span>liked it</span></div>
+			<div><b class="num" id="servers">0</b><span>servers up right now</span></div>
+		</section>
+
+		<section class="section" id="inside">
+			<h2>what's inside</h2>
+			<ul class="modes">
+				<li><h3>8-ball pool</h3><p>Hold E at a table to join. Top-down view, spin, a power cue to pull back. Anyone can watch.</p></li>
+				<li><h3>Timebomb</h3><p>Pass the bomb before it goes off. One-on-one duels and a free-for-all arena.</p></li>
+				<li><h3>Chess</h3><p>Boards around the map, with all-time, monthly and daily wins.</p></li>
+				<li><h3>Telekinesis</h3><p>Pick people up and throw them across the map.</p></li>
+				<li><h3>Crates and Xol</h3><p>Spend Xol on emote and nametag crates, then show them off.</p></li>
+				<li><h3>Tips and donations</h3><p>Tip other players or the game. The biggest givers make the boards.</p></li>
+				<li><h3>Simon Says</h3><p>Do what Simon says, nothing else. Last one standing wins.</p></li>
+				<li><h3>Hanging out</h3><p>Voice chat, custom tags, radios and a map that changes with the seasons.</p></li>
+			</ul>
+		</section>
+
+		<section class="section" id="leaderboards">
+			<div class="boards-head">
+				<h2>leaderboards</h2>
+				<div class="tabs" role="tablist" id="tabs"></div>
+			</div>
+			<ol class="board" id="board"><li class="empty" style="display:block">Loading…</li></ol>
+		</section>
+	</main>
+
+	<footer class="site-foot">
+		<span><span data-name>so upset rn</span> on Roblox</span>
+		<nav>
+			<a href="#" id="foot-play" target="_blank" rel="noopener">Roblox page</a>
+			<a href="#" data-discord hidden>Discord</a>
+			<a href="/admin">Staff</a>
+		</nav>
+	</footer>
+
+	<script src="/site.js"></script>
+</body>
+</html>

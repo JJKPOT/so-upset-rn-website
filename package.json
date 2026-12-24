@@ -1,0 +1,20 @@
+{
+  "name": "game-website",
+  "version": "1.0.0",
+  "description": "The game website: live data backups, logs and restore for the Roblox game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "compression": "^1.8.2",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "multer": "^2.5.0"
+  },
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  }
+}
