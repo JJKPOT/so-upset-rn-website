@@ -22,6 +22,7 @@ local URL = tostring(config.Url or ""):gsub("%s", ""):gsub("/+$", "")
 local KEY = tostring(config.Key or ""):gsub("%s", "")
 
 local STUDIO = RunService:IsStudio()
+local IMPORTING = STUDIO and script:GetAttribute("ImportFromStudio") == true -- (Studio test that sends the full backup: see below)
 local LOGS_ON = not STUDIO or script:GetAttribute("LogInStudio") == true
 local SERVER_ID = game.JobId ~= "" and game.JobId or ("studio-" .. HttpService:GenerateGUID(false))
 local STARTED = workspace:GetServerTimeNow()
@@ -106,7 +107,7 @@ local function serverInfo(closing)
 		maxPlayers = Players.MaxPlayers,
 		startedAt = STARTED,
 		privateServer = game.PrivateServerId ~= "",
-		studio = STUDIO,
+		studio = STUDIO and not IMPORTING,
 		closing = closing or nil,
 	}
 end
@@ -135,6 +136,9 @@ local function runScan(scanId)
 		for _ = 1, 5 do
 			local res = post("/api/game/scan", { id = scanId, data = batch, stores = stores, errors = errors, done = done or nil })
 			if res then
+				if IMPORTING then
+					print(("[WebsiteSync] backup: sent %d more (%d stores so far)%s"):format(#batch, stores, done and ", DONE" or ""))
+				end
 				batch, size = {}, 0
 				return true
 			end
@@ -373,6 +377,9 @@ local function syncOnce(closing)
 		return nil
 	end
 	if res.scan and not scanning and not closing then
+		if IMPORTING then
+			print("[WebsiteSync] backup started")
+		end
 		task.spawn(runScan, res.scan)
 	end
 	if res.restore and not restoring and not closing then

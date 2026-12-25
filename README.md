@@ -49,6 +49,10 @@ The key stays secret because WebsiteConfig is in ServerStorage, which players ca
 4. Go to **Restore**, pick the new game and press **Start restore**. A running server writes everything back. Keep one server open until the progress bar says Done.
 5. Make the new gamepasses and dev products again and put the new IDs in the game. Data keyed by old pass IDs (like gifted passes) needs the IDs changed to match.
 
+## Loading everything from Studio
+
+To send a full copy without waiting for a live server: in Studio, set the attribute `ImportFromStudio = true` on ServerScriptService.WebsiteSync, press Play, and wait for `[WebsiteSync] backup: ... DONE` in the output. Then stop and remove the attribute.
+
 ## Only your devices
 
 The site only opens on your devices. The first device that signs in with your password becomes yours. Every other device sees a plain "Not found", even with the password. The game's connection doesn't need a device.
