@@ -400,11 +400,29 @@ app.post('/api/admin/history/:id/use', adminAuth, (req, res) => {
 });
 
 // players
+async function nameUnknownPlayers() {
+	const ids = db.prepare(`SELECT DISTINCT e.user_id AS id FROM entries e LEFT JOIN players p ON p.user_id = e.user_id
+		WHERE e.user_id IS NOT NULL AND p.name IS NULL LIMIT 500`).all().map((r) => r.id);
+	if (!ids.length) return;
+	const names = await roblox.usernames(ids);
+	for (const id of ids) if (names[id]) store.namePlayerStmt.run(id, names[id].name, names[id].display);
+}
+setTimeout(() => nameUnknownPlayers().catch(() => {}), 15 * 1000).unref();
+setInterval(() => nameUnknownPlayers().catch(() => {}), 2 * 60 * 1000).unref();
+
 app.get('/api/admin/players', adminAuth, async (req, res) => {
 	const q = String(req.query.q || '').trim();
 	let rows;
 	if (!q) {
-		rows = db.prepare('SELECT * FROM players WHERE last_seen IS NOT NULL ORDER BY last_seen DESC LIMIT 60').all();
+		// everyone the site knows: seen in a server, or with saved data
+		rows = db.prepare(`
+			WITH ids AS (SELECT user_id FROM entries WHERE user_id IS NOT NULL UNION SELECT user_id FROM players)
+			SELECT ids.user_id, p.name, p.display, p.first_seen, p.last_seen,
+				(SELECT COUNT(*) FROM entries e WHERE e.user_id = ids.user_id) AS keys,
+				(SELECT MAX(updated_at) FROM entries e WHERE e.user_id = ids.user_id) AS saved
+			FROM ids LEFT JOIN players p ON p.user_id = ids.user_id
+			ORDER BY COALESCE(p.last_seen, 0) DESC, COALESCE(saved, 0) DESC
+			LIMIT 300`).all();
 	} else if (/^\d+$/.test(q)) {
 		rows = db.prepare('SELECT * FROM players WHERE user_id = ?').all(Number(q));
 		if (!rows.length && db.prepare('SELECT 1 FROM entries WHERE user_id = ? LIMIT 1').get(Number(q))) rows = [{ user_id: Number(q) }];

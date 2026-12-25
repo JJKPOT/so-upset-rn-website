@@ -549,7 +549,7 @@
 			box.replaceChildren(
 				...rows.map((p) => h('a', { class: 'person', href: '#players/' + p.user_id },
 					face(p.headshot),
-					h('span', null, h('b', { text: p.display || p.name || p.user_id }), h('span', { text: (p.name ? '@' + p.name : 'id ' + p.user_id) + (p.last_seen ? ' · ' + ago(p.last_seen) : '') })),
+					h('span', null, h('b', { text: p.display || p.name || p.user_id }), h('span', { text: (p.name ? '@' + p.name : 'id ' + p.user_id) + (p.last_seen ? ' · ' + ago(p.last_seen) : p.keys ? ' · ' + p.keys + (p.keys === 1 ? ' save' : ' saves') : '') })),
 				)),
 			);
 			if (!rows.length) box.append(h('p', { class: 'muted', style: 'padding:1rem 0', text: 'No players match.' }));
@@ -561,7 +561,7 @@
 		});
 		await load();
 		return h('div', null,
-			h('div', { class: 'head-row' }, h('h1', { text: 'players' }), h('span', { class: 'muted', text: 'Everyone the game has seen. Pick one to see all their data.' })),
+			h('div', { class: 'head-row' }, h('h1', { text: 'players' }), h('span', { class: 'muted', text: 'Everyone with saved data or seen in a server. Pick one to see all their data.' })),
 			h('div', { class: 'toolbar' }, search),
 			box,
 		);

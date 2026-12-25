@@ -148,9 +148,12 @@ function linkUniverse(universe) {
 // ---------------------------------------------------------------------------------------------------------
 function guessUser(key, userIds) {
 	if (Array.isArray(userIds) && userIds.length && Number(userIds[0]) > 0) return Number(userIds[0]);
-	const m = /(\d{4,})/.exec(String(key));
+	// a 4-12 digit number in the key (u123, u_123, TimePlayed123, 123_456...), not part of a longer one (transfer ids)
+	const m = /(?<!\d)(\d{4,12})(?!\d)/.exec(String(key));
 	return m ? Number(m[1]) : null;
 }
+
+db.prepare('UPDATE entries SET user_id = NULL WHERE user_id > 999999999999').run(); // (ids from long transfer numbers)
 
 const getEntryStmt = db.prepare('SELECT value, updated_at, source FROM entries WHERE kind = ? AND store = ? AND scope = ? AND key = ?');
 const upsertEntryStmt = db.prepare(`
