@@ -254,7 +254,7 @@ app.get('/d/:token', (req, res) => {
 	res.redirect('/admin');
 });
 
-const FIRST_DEVICE = new Set(['/admin', '/admin.html', '/admin.js', '/style.css', '/api/admin/login', '/api/admin/logout', '/api/admin/me']);
+const FIRST_DEVICE = new Set(['/admin', '/admin.html', '/admin.js', '/admin.css', '/style.css', '/api/admin/login', '/api/admin/logout', '/api/admin/me']);
 const PUBLIC_PAGE = new Set(['/', '/index.html', '/site.js', '/style.css', '/api/public/summary']);
 function hasSession(req) {
 	const token = req.cookies && req.cookies.session;
@@ -342,7 +342,7 @@ app.get('/api/admin/overview', adminAuth, (req, res) => {
 	const dayAgo = now() - 86400 * 1000;
 	const logsToday = db.prepare('SELECT COUNT(*) AS n FROM logs WHERE at > ?').get(dayAgo).n;
 	const savesToday = db.prepare('SELECT COUNT(*) AS n FROM entries WHERE updated_at > ?').get(dayAgo).n;
-	const players = db.prepare('SELECT COUNT(*) AS n FROM players').get().n;
+	const players = db.prepare('SELECT COUNT(*) AS n FROM (SELECT user_id FROM entries WHERE user_id IS NOT NULL UNION SELECT user_id FROM players)').get().n;
 	const scans = db.prepare('SELECT * FROM scans ORDER BY id DESC LIMIT 8').all();
 	const recent = db.prepare('SELECT kind, store, scope, key, user_id, updated_at, size, source FROM entries ORDER BY updated_at DESC LIMIT 12').all();
 	const servers = store.liveServers();
@@ -352,6 +352,25 @@ app.get('/api/admin/overview', adminAuth, (req, res) => {
 		keys: counts.keys, stores: counts.stores, bytes: counts.bytes, dbBytes: store.dbSize(), lastSave, lastLog, logsToday, savesToday,
 		players, scans, recent, servers, linked, held, scanAsked: store.getMeta('scanAsked') === '1', settings: store.settings(),
 	});
+});
+
+app.get('/api/admin/activity', adminAuth, async (req, res) => {
+	const limit = Math.min(100, Math.max(5, Number(req.query.limit) || 40));
+	const saves = db.prepare(`SELECT e.kind, e.store, e.scope, e.key, e.user_id, e.updated_at AS at, e.source, p.name, p.display
+		FROM entries e LEFT JOIN players p ON p.user_id = e.user_id ORDER BY e.updated_at DESC LIMIT ?`).all(limit)
+		.map((r) => ({ type: 'save', ...r }));
+	const logs = db.prepare('SELECT id, channel, at, title, body, user_id, user_name FROM logs ORDER BY id DESC LIMIT ?').all(limit)
+		.map((r) => ({ type: 'log', ...r }));
+	const items = saves.concat(logs).sort((a, b) => b.at - a.at).slice(0, limit);
+	const heads = await roblox.headshots([...new Set(items.map((i) => i.user_id).filter(Boolean))]);
+	res.json(items.map((i) => ({ ...i, headshot: (i.user_id && heads[i.user_id]) || null })));
+});
+
+app.get('/api/admin/live', adminAuth, async (req, res) => {
+	const servers = store.liveServers();
+	const ids = [...new Set(servers.flatMap((s) => s.players.map((p) => Number(p[0]))))];
+	const heads = await roblox.headshots(ids);
+	res.json(servers.map((s) => ({ ...s, players: s.players.map((p) => ({ id: p[0], name: p[1], display: p[2], headshot: heads[p[0]] || null })) })));
 });
 
 app.post('/api/admin/scan', adminAuth, (req, res) => {
@@ -410,32 +429,53 @@ async function nameUnknownPlayers() {
 setTimeout(() => nameUnknownPlayers().catch(() => {}), 15 * 1000).unref();
 setInterval(() => nameUnknownPlayers().catch(() => {}), 2 * 60 * 1000).unref();
 
+const PLAYER_STATS = `
+	(SELECT json_extract(value, '$.Coins') FROM entries WHERE kind = 's' AND store = 'ShopData_v1' AND key = 'u' || ids.user_id LIMIT 1) AS xol,
+	(SELECT CAST(value AS INTEGER) FROM entries WHERE kind = 'o' AND store = 'TopTimePlayed' AND key = 'TimePlayed' || ids.user_id LIMIT 1) AS minutes,
+	(SELECT CAST(value AS INTEGER) FROM entries WHERE kind = 'o' AND store = 'DonationBoard_Donated_v1' AND key = CAST(ids.user_id AS TEXT) LIMIT 1) AS donated,
+	(SELECT COUNT(*) FROM entries e WHERE e.user_id = ids.user_id) AS keys,
+	(SELECT MAX(updated_at) FROM entries e WHERE e.user_id = ids.user_id) AS saved`;
+const PLAYER_SORTS = {
+	recent: 'COALESCE(p.last_seen, 0) DESC, COALESCE(saved, 0) DESC',
+	xol: 'COALESCE(xol, 0) DESC',
+	time: 'COALESCE(minutes, 0) DESC',
+	donated: 'COALESCE(donated, 0) DESC',
+};
+
+function onlineIds() {
+	const out = new Map();
+	for (const s of store.liveServers()) for (const p of s.players) out.set(Number(p[0]), s.job_id);
+	return out;
+}
+
 app.get('/api/admin/players', adminAuth, async (req, res) => {
 	const q = String(req.query.q || '').trim();
+	const sort = PLAYER_SORTS[req.query.sort] || PLAYER_SORTS.recent;
+	const limit = Math.min(300, Math.max(1, Number(req.query.limit) || 300));
 	let rows;
 	if (!q) {
 		// everyone the site knows: seen in a server, or with saved data
 		rows = db.prepare(`
 			WITH ids AS (SELECT user_id FROM entries WHERE user_id IS NOT NULL UNION SELECT user_id FROM players)
-			SELECT ids.user_id, p.name, p.display, p.first_seen, p.last_seen,
-				(SELECT COUNT(*) FROM entries e WHERE e.user_id = ids.user_id) AS keys,
-				(SELECT MAX(updated_at) FROM entries e WHERE e.user_id = ids.user_id) AS saved
+			SELECT ids.user_id, p.name, p.display, p.first_seen, p.last_seen, ${PLAYER_STATS}
 			FROM ids LEFT JOIN players p ON p.user_id = ids.user_id
-			ORDER BY COALESCE(p.last_seen, 0) DESC, COALESCE(saved, 0) DESC
-			LIMIT 300`).all();
-	} else if (/^\d+$/.test(q)) {
-		rows = db.prepare('SELECT * FROM players WHERE user_id = ?').all(Number(q));
-		if (!rows.length && db.prepare('SELECT 1 FROM entries WHERE user_id = ? LIMIT 1').get(Number(q))) rows = [{ user_id: Number(q) }];
+			ORDER BY ${sort} LIMIT ${limit}`).all();
 	} else {
 		const like = '%' + q.replace(/[%_]/g, '') + '%';
-		rows = db.prepare('SELECT * FROM players WHERE name LIKE ? OR display LIKE ? ORDER BY last_seen DESC LIMIT 60').all(like, like);
-		if (!rows.length) {
+		rows = db.prepare(`
+			WITH ids AS (SELECT user_id FROM players WHERE name LIKE ? OR display LIKE ? OR CAST(user_id AS TEXT) = ?
+				UNION SELECT user_id FROM entries WHERE CAST(user_id AS TEXT) = ?)
+			SELECT ids.user_id, p.name, p.display, p.first_seen, p.last_seen, ${PLAYER_STATS}
+			FROM ids LEFT JOIN players p ON p.user_id = ids.user_id
+			ORDER BY ${sort} LIMIT ${limit}`).all(like, like, q, q);
+		if (!rows.length && !/^\d+$/.test(q)) {
 			const found = await roblox.idOf(q);
 			if (found) rows = [{ user_id: found.id, name: found.name, display: found.display }];
 		}
 	}
+	const online = onlineIds();
 	const heads = await roblox.headshots(rows.map((r) => r.user_id));
-	res.json(rows.map((r) => ({ ...r, headshot: heads[r.user_id] || null })));
+	res.json(rows.map((r) => ({ ...r, online: online.has(r.user_id), headshot: heads[r.user_id] || null })));
 });
 
 app.get('/api/admin/player/:id', adminAuth, async (req, res) => {
@@ -451,8 +491,13 @@ app.get('/api/admin/player/:id', adminAuth, async (req, res) => {
 	const entries = db.prepare('SELECT kind, store, scope, key, value, size, updated_at, source FROM entries WHERE user_id = ? ORDER BY store').all(id)
 		.map((e) => ({ ...e, value: JSON.parse(e.value) }));
 	const logs = db.prepare('SELECT * FROM logs WHERE user_id = ? ORDER BY id DESC LIMIT 80').all(id);
+	// tips they sent or got (those keys are transfer ids, not player ids)
+	const tips = db.prepare(`SELECT value FROM entries WHERE store = 'RobuxTipTransfers_v1'
+		AND (json_extract(value, '$.From') = ? OR json_extract(value, '$.To') = ?)
+		ORDER BY json_extract(value, '$.At') DESC LIMIT 100`).all(id, id).map((r) => JSON.parse(r.value));
 	const heads = await roblox.headshots([id]);
-	res.json({ player: player || { user_id: id }, headshot: heads[id] || null, entries, logs });
+	const server = onlineIds().get(id) || null;
+	res.json({ player: player || { user_id: id }, headshot: heads[id] || null, entries, logs, tips, online: !!server, server });
 });
 
 // logs
